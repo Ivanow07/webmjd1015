@@ -1,0 +1,94 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum ArticleCategory {
+  NEWS
+  BLOG
+  VLOG
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(ADMIN)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  articles Article[]
+
+  @@map("users")
+}
+
+model Magazine {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  coverUrl    String
+  publishDate DateTime @default(now())
+  archiveDate DateTime
+  isArchived  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  pages MagazinePage[]
+
+  @@map("magazines")
+}
+
+model MagazinePage {
+  id         String   @id @default(cuid())
+  magazineId String
+  pageNumber Int
+  imageUrl   String
+  createdAt  DateTime @default(now())
+
+  magazine Magazine @relation(fields: [magazineId], references: [id], onDelete: Cascade)
+
+  @@unique([magazineId, pageNumber])
+  @@map("magazine_pages")
+}
+
+model Article {
+  id          String          @id @default(cuid())
+  title       String
+  slug        String          @unique
+  content     String
+  excerpt     String?
+  coverImage  String?
+  category    ArticleCategory @default(NEWS)
+  published   Boolean         @default(false)
+  publishedAt DateTime?
+  authorId    String
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  author User @relation(fields: [authorId], references: [id])
+
+  @@map("articles")
+}
+
+model Settings {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
